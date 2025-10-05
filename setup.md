@@ -12,7 +12,7 @@ az group create --name keyvault-demo --location eastus
 
 ---
 
-## 2. AKS Creation and Configuration
+## 2. Create AKS Cluster (with Key Vault Integration)
 
 Create an AKS cluster with Key Vault CSI Driver and Workload Identity enabled:
 
@@ -34,27 +34,29 @@ kubectl get pods -n kube-system -l 'app in (secrets-store-csi-driver,secrets-sto
 
 ---
 
-## 3. Create Key Vault with Azure RBAC
+## 3. Create Key Vault with Azure RBAC Enabled
 
 ```bash
-az keyvault create -n aks-demo-abhi -g test-rg -l eastus --enable-rbac-authorization
+az keyvault create -n aks-demo-sanu -g test-rg -l eastus --enable-rbac-authorization
 ```
 
 ---
 
 ## 4. Configure Workload Identity
 
+Set environment variables:
+
 ```bash
-export SUBSCRIPTION_ID=fe4a1fdb-6a1c-4a6d-a6b0-dbb12f6a00f8
+export SUBSCRIPTION_ID=<subscription-id>
 export RESOURCE_GROUP=test-rg
 export UAMI=azurekeyvaultsecretsprovider-keyvault-demo-cluster
-export KEYVAULT_NAME=aks-demo-abhi
+export KEYVAULT_NAME=aks-demo-sanu
 export CLUSTER_NAME=keyvault-demo-cluster
 
 az account set --subscription $SUBSCRIPTION_ID
 ```
 
-Create a managed identity:
+Create User Assigned Managed Identity:
 
 ```bash
 az identity create --name $UAMI --resource-group $RESOURCE_GROUP
@@ -76,7 +78,7 @@ az role assignment create --role "Key Vault Administrator" --assignee $USER_ASSI
 
 ---
 
-## 5. Create Service Account for Workload Identity
+## 5. Create k8s Service Account for Workload Identity
 
 ```bash
 export AKS_OIDC_ISSUER="$(az aks show --resource-group $RESOURCE_GROUP --name $CLUSTER_NAME --query "oidcIssuerProfile.issuerUrl" -o tsv)"
@@ -98,7 +100,7 @@ EOF
 
 ---
 
-## 6. Setup Federation
+## 6. Setup Federated Identity
 
 ```bash
 export FEDERATED_IDENTITY_NAME="aksfederatedidentity"
@@ -139,7 +141,7 @@ EOF
 
 ---
 
-## 8. Verify Key Vault Integration with AKS
+## 8. Deploy Test Pod & Verify Secret Access
 
 Deploy sample pod:
 
